@@ -1,19 +1,15 @@
-using System;
-
 namespace EvCihazYonetimi
 {
-    public class Cihaz
+    public abstract class Cihaz
     {
-        public int Kimlik { get; set; }
+        public int Kimlik { get; private set; }
         public string Ad { get; set; }
-        public CihazTuru Tur { get; set; }
         public bool AcikMi { get; private set; }
 
-        public Cihaz(int kimlik, string ad, CihazTuru tur)
+        protected Cihaz(int kimlik, string ad)
         {
             Kimlik = kimlik;
             Ad = ad;
-            Tur = tur;
             AcikMi = false;
         }
 
@@ -27,10 +23,6 @@ namespace EvCihazYonetimi
             AcikMi = false;
         }
 
-        public void BilgileriGoster()
-        {
-            string durum = AcikMi ? "Açık" : "Kapalı";
-            Console.WriteLine($"Kimlik: {Kimlik} | Ad: {Ad} | Tür: {Tur} | Durum: {durum}");
-        }
+        public abstract string BilgiGetir();
     }
 }
