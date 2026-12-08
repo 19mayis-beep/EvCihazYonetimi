@@ -1,15 +1,16 @@
 using System;
-using System.Collections.Generic;
 
 namespace EvCihazYonetimi
 {
     class Program
     {
-        static List<Cihaz> cihazlar = new List<Cihaz>();
-        static int sonrakiKimlik = 1;
+        static CihazYoneticisi yonetici;
 
         static void Main(string[] args)
         {
+            IBildirimServisi bildirimServisi = new KonsolBildirimServisi();
+            yonetici = new CihazYoneticisi(bildirimServisi);
+
             bool devam = true;
 
             while (devam)
@@ -29,19 +30,19 @@ namespace EvCihazYonetimi
                 switch (secim)
                 {
                     case "1":
-                        CihazlariListele();
+                        yonetici.CihazlariListele();
                         break;
                     case "2":
-                        CihazEkle();
+                        CihazEkleMenusu();
                         break;
                     case "3":
-                        CihazAc();
+                        CihazAcMenusu();
                         break;
                     case "4":
-                        CihazKapat();
+                        CihazKapatMenusu();
                         break;
                     case "5":
-                        CihazAyarla();
+                        CihazAyarlaMenusu();
                         break;
                     case "0":
                         devam = false;
@@ -53,21 +54,7 @@ namespace EvCihazYonetimi
             }
         }
 
-        static void CihazlariListele()
-        {
-            if (cihazlar.Count == 0)
-            {
-                Console.WriteLine("Kayıtlı cihaz yok.");
-                return;
-            }
-
-            foreach (Cihaz c in cihazlar)
-            {
-                Console.WriteLine(c.BilgiGetir());
-            }
-        }
-
-        static void CihazEkle()
+        static void CihazEkleMenusu()
         {
             Console.WriteLine("Cihaz türü seçin:");
             Console.WriteLine("1 - Lamba");
@@ -85,37 +72,10 @@ namespace EvCihazYonetimi
             Console.Write("Cihaz adı: ");
             string ad = Console.ReadLine();
 
-            if (string.IsNullOrWhiteSpace(ad))
-            {
-                Console.WriteLine("Cihaz adı boş olamaz.");
-                return;
-            }
-
-            Cihaz yeniCihaz = null;
-
-            if (tur == "1")
-                yeniCihaz = new Lamba(sonrakiKimlik, ad);
-            else if (tur == "2")
-                yeniCihaz = new Klima(sonrakiKimlik, ad);
-            else if (tur == "3")
-                yeniCihaz = new GuvenlikSistemi(sonrakiKimlik, ad);
-
-            cihazlar.Add(yeniCihaz);
-            Console.WriteLine($"Cihaz eklendi. Kimlik: {sonrakiKimlik}");
-            sonrakiKimlik++;
+            yonetici.CihazEkle(tur, ad);
         }
 
-        static Cihaz CihazBul(int kimlik)
-        {
-            foreach (Cihaz c in cihazlar)
-            {
-                if (c.Kimlik == kimlik)
-                    return c;
-            }
-            return null;
-        }
-
-        static void CihazAc()
+        static void CihazAcMenusu()
         {
             Console.Write("Açılacak cihaz kimliği: ");
             int kimlik;
@@ -125,18 +85,10 @@ namespace EvCihazYonetimi
                 return;
             }
 
-            Cihaz c = CihazBul(kimlik);
-            if (c == null)
-            {
-                Console.WriteLine("Bu kimliğe sahip cihaz bulunamadı.");
-                return;
-            }
-
-            c.Ac();
-            Console.WriteLine($"{c.Ad} açıldı.");
+            yonetici.CihazAc(kimlik);
         }
 
-        static void CihazKapat()
+        static void CihazKapatMenusu()
         {
             Console.Write("Kapatılacak cihaz kimliği: ");
             int kimlik;
@@ -146,18 +98,10 @@ namespace EvCihazYonetimi
                 return;
             }
 
-            Cihaz c = CihazBul(kimlik);
-            if (c == null)
-            {
-                Console.WriteLine("Bu kimliğe sahip cihaz bulunamadı.");
-                return;
-            }
-
-            c.Kapat();
-            Console.WriteLine($"{c.Ad} kapatıldı.");
+            yonetici.CihazKapat(kimlik);
         }
 
-        static void CihazAyarla()
+        static void CihazAyarlaMenusu()
         {
             Console.Write("Ayarlanacak cihaz kimliği: ");
             int kimlik;
@@ -167,7 +111,7 @@ namespace EvCihazYonetimi
                 return;
             }
 
-            Cihaz c = CihazBul(kimlik);
+            Cihaz c = yonetici.CihazBul(kimlik);
             if (c == null)
             {
                 Console.WriteLine("Bu kimliğe sahip cihaz bulunamadı.");
@@ -186,38 +130,19 @@ namespace EvCihazYonetimi
                 return;
             }
 
-            IAyarlanabilir ayarlanabilir = (IAyarlanabilir)c;
-
             if (c is Lamba)
-            {
                 Console.Write("Yeni parlaklık değeri (1-100): ");
-                int deger;
-                if (!int.TryParse(Console.ReadLine(), out deger))
-                {
-                    Console.WriteLine("Geçersiz giriş. Mevcut parlaklık korundu.");
-                    return;
-                }
-
-                if (ayarlanabilir.Ayarla(deger))
-                    Console.WriteLine($"Parlaklık %{deger} olarak ayarlandı.");
-                else
-                    Console.WriteLine("Geçersiz parlaklık değeri! 1-100 arasında olmalıdır. Mevcut değer korundu.");
-            }
             else if (c is Klima)
-            {
                 Console.Write("Yeni hedef sıcaklık (16-30 °C): ");
-                int deger;
-                if (!int.TryParse(Console.ReadLine(), out deger))
-                {
-                    Console.WriteLine("Geçersiz giriş. Mevcut sıcaklık korundu.");
-                    return;
-                }
 
-                if (ayarlanabilir.Ayarla(deger))
-                    Console.WriteLine($"Hedef sıcaklık {deger} °C olarak ayarlandı.");
-                else
-                    Console.WriteLine("Geçersiz sıcaklık değeri! 16-30 arasında olmalıdır. Mevcut değer korundu.");
+            int deger;
+            if (!int.TryParse(Console.ReadLine(), out deger))
+            {
+                Console.WriteLine("Geçersiz giriş. Mevcut değer korundu.");
+                return;
             }
+
+            yonetici.CihazAyarla(kimlik, deger);
         }
     }
 }
