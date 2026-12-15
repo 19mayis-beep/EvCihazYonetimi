@@ -30,3 +30,36 @@ NYP 1. hafta ödevi
   - **Liskov Substitution (Liskov Yerine Geçme):** `Lamba`, `Klima` ve `GuvenlikSistemi` sınıfları `Cihaz` yerine geçerek `List<Cihaz>` içinde sorunsuz şekilde çalışır.
   - **Interface Segregation (Arayüz Ayrımı):** Ayar özelliği `IAyarlanabilir` olarak ayrıldığı için güvenlik sistemi kullanmadığı metodu uygulamak zorunda kalmaz; `IBildirimServisi` de sadece tek bir bildirim metodunu içerir.
   - **Dependency Inversion (Bağımlılığın Tersine Çevrilmesi):** `CihazYoneticisi` somut `KonsolBildirimServisi` sınıfına değil, soyut `IBildirimServisi` arayüzüne bağımlı tutulmuştur.
+
+
+# Akıllı Ev Cihaz Yönetimi (Final Sürüm)
+
+## Projenin Amacı
+Bu proje, bir evdeki farklı akıllı cihazların (lamba, klima, güvenlik sistemi) konsol üzerinden yönetilmesini, toplu otomasyon senaryolarının çalıştırılmasını ve yapılan işlemlerin kalıcı olarak kayıt altına alınmasını sağlayan C# konsol uygulamasıdır.
+
+## Temel Özellikler
+- Farklı türde cihaz ekleme (benzersiz kimlik kontrolü ile) ve mevcut cihazları listeleme
+- Cihazları açma, kapatma ve cihaz türüne göre parlaklık (%1-100) veya sıcaklık (16-30 °C) ayarlama
+- Hazır otomasyon senaryoları (`Evden Çıkış` ve `Gece Senaryosu`) ile tek adımda toplu cihaz kontrolü
+- Yapılan işlemlerde kullanıcıya anlık bildirim gösterme
+- Önemli işlemleri `islem_gecmisi.txt` dosyasına kalıcı olarak kaydetme ve işlem geçmişini görüntüleme
+- Hatalı kullanıcı girişlerinde programın çökmeden çalışmaya devam etmesi
+
+## Kullanılan OOP Kavramları
+- **Soyutlama (Abstraction):** Ortak cihaz yapısını tanımlamak için soyut `Cihaz` sınıfı; davranış sözleşmeleri için `IAyarlanabilir`, `IBildirimServisi` ve `ISenaryo` arayüzleri kullanıldı.
+- **Kalıtım (Inheritance):** `Lamba`, `Klima` ve `GuvenlikSistemi` sınıfları ortak özellikleri `Cihaz` temel sınıfından devraldı.
+- **Kapsülleme (Encapsulation):** Cihazların açık/kapalı durumu, parlaklık ve sıcaklık değerleri property ve metotlarla korunarak sınır dışı değer atamaları engellendi.
+- **Çok Biçimlilik (Polymorphism):** `List<Cihaz>` üzerinden `BilgiGetir()` metodu her cihaz türüne göre farklı çıktı üretti; senaryolar da `ISenaryo` arayüzü üzerinden tek biçimde çalıştırıldı.
+
+## Kullanılan SOLID Prensipleri
+- **Single Responsibility (Tek Sorumluluk):** `Program` menü akışını, `CihazYoneticisi` cihaz operasyonlarını, `KonsolBildirimServisi` bildirimleri, `DosyaKayitServisi` dosya okuma/yazma işlerini, cihaz ve senaryo sınıfları ise yalnızca kendi kurallarını yönetir.
+- **Open/Closed (Açık/Kapalı):** Sisteme yeni bir cihaz türü, yeni bir `ISenaryo` veya farklı bir `IBildirimServisi` eklendiğinde mevcut yönetici sınıfı değiştirilmeden sistem genişletilebilir.
+- **Liskov Substitution (Liskov Yerine Geçme):** Alt cihaz sınıfları `Cihaz` yerine, senaryo sınıfları `ISenaryo` yerine sorunsuz şekilde kullanılabilir.
+- **Interface Segregation (Arayüz Ayrımı):** Ayar yapma özelliği `IAyarlanabilir` olarak ayrıldığı için ayarlanamayan güvenlik sistemi gereksiz metotları uygulamak zorunda kalmaz.
+- **Dependency Inversion (Bağımlılığın Tersine Çevrilmesi):** `CihazYoneticisi` somut sınıflara değil soyut `IBildirimServisi` ve `ISenaryo` arayüzlerine bağımlıdır.
+
+## Programın Nasıl Çalıştırılacağı
+1. Proje dosyalarını Visual Studio veya .NET uyumlu bir C# geliştirme ortamında açın (veya tüm `.cs` dosyalarını aynı `EvCihazYonetimi` ad alanı altında derleyin).
+2. Uygulamayı başlattığınızda ekrana gelen menüden `1-7` arası seçeneklerle cihaz ekleyebilir, açıp kapatabilir, ayar yapabilir, senaryo çalıştırabilir ve işlem geçmişini görüntüleyebilirsiniz.
+3. İşlem kayıtları programın çalıştığı dizindeki `islem_gecmisi.txt` dosyasında saklanır.
+
