@@ -1,15 +1,24 @@
 using System;
+using System.Collections.Generic;
 
 namespace EvCihazYonetimi
 {
     class Program
     {
         static CihazYoneticisi yonetici;
+        static List<ISenaryo> senaryolar;
 
         static void Main(string[] args)
         {
             IBildirimServisi bildirimServisi = new KonsolBildirimServisi();
-            yonetici = new CihazYoneticisi(bildirimServisi);
+            DosyaKayitServisi dosyaKayitServisi = new DosyaKayitServisi("islem_gecmisi.txt");
+            yonetici = new CihazYoneticisi(bildirimServisi, dosyaKayitServisi);
+
+            senaryolar = new List<ISenaryo>
+            {
+                new EvdenCikisSenaryosu(),
+                new GeceSenaryosu()
+            };
 
             bool devam = true;
 
@@ -21,6 +30,8 @@ namespace EvCihazYonetimi
                 Console.WriteLine("3 - Cihaz Aç");
                 Console.WriteLine("4 - Cihaz Kapat");
                 Console.WriteLine("5 - Cihaz Ayarla");
+                Console.WriteLine("6 - Senaryo Çalıştır");
+                Console.WriteLine("7 - İşlem Geçmişini Göster");
                 Console.WriteLine("0 - Çıkış");
                 Console.Write("Seçiminiz: ");
 
@@ -44,11 +55,17 @@ namespace EvCihazYonetimi
                     case "5":
                         CihazAyarlaMenusu();
                         break;
+                    case "6":
+                        SenaryoCalistirMenusu();
+                        break;
+                    case "7":
+                        yonetici.IslemGecmisiniGoster();
+                        break;
                     case "0":
                         devam = false;
                         break;
                     default:
-                        Console.WriteLine("Geçersiz seçim yaptınız.");
+                        Console.WriteLine("Geçersiz menü seçimi yaptınız.");
                         break;
                 }
             }
@@ -56,6 +73,20 @@ namespace EvCihazYonetimi
 
         static void CihazEkleMenusu()
         {
+            Console.Write("Cihaz kimliği (sayı): ");
+            int kimlik;
+            if (!int.TryParse(Console.ReadLine(), out kimlik))
+            {
+                Console.WriteLine("Geçerli bir kimlik numarası girin.");
+                return;
+            }
+
+            if (yonetici.CihazBul(kimlik) != null)
+            {
+                Console.WriteLine("Bu kimliğe sahip bir cihaz zaten mevcut!");
+                return;
+            }
+
             Console.WriteLine("Cihaz türü seçin:");
             Console.WriteLine("1 - Lamba");
             Console.WriteLine("2 - Klima");
@@ -72,7 +103,7 @@ namespace EvCihazYonetimi
             Console.Write("Cihaz adı: ");
             string ad = Console.ReadLine();
 
-            yonetici.CihazEkle(tur, ad);
+            yonetici.CihazEkle(kimlik, tur, ad);
         }
 
         static void CihazAcMenusu()
@@ -143,6 +174,26 @@ namespace EvCihazYonetimi
             }
 
             yonetici.CihazAyarla(kimlik, deger);
+        }
+
+        static void SenaryoCalistirMenusu()
+        {
+            Console.WriteLine("Çalıştırmak istediğiniz senaryoyu seçin:");
+            for (int i = 0; i < senaryolar.Count; i++)
+            {
+                Console.WriteLine($"{i + 1} - {senaryolar[i].Ad}");
+            }
+            Console.Write("Senaryo numarası: ");
+
+            int secim;
+            if (!int.TryParse(Console.ReadLine(), out secim) || secim < 1 || secim > senaryolar.Count)
+            {
+                Console.WriteLine("Geçersiz senaryo seçimi yaptınız.");
+                return;
+            }
+
+            ISenaryo secilenSenaryo = senaryolar[secim - 1];
+            yonetici.SenaryoCalistir(secilenSenaryo);
         }
     }
 }
