@@ -7,20 +7,34 @@ namespace EvCihazYonetimi
     {
         private readonly List<Cihaz> cihazlar;
         private readonly IBildirimServisi bildirimServisi;
-        private int sonrakiKimlik;
+        private readonly DosyaKayitServisi dosyaKayitServisi;
 
-        public CihazYoneticisi(IBildirimServisi bildirimServisi)
+        public CihazYoneticisi(IBildirimServisi bildirimServisi, DosyaKayitServisi dosyaKayitServisi)
         {
             if (bildirimServisi == null)
                 throw new ArgumentNullException("bildirimServisi");
+            if (dosyaKayitServisi == null)
+                throw new ArgumentNullException("dosyaKayitServisi");
 
             this.bildirimServisi = bildirimServisi;
+            this.dosyaKayitServisi = dosyaKayitServisi;
             this.cihazlar = new List<Cihaz>();
-            this.sonrakiKimlik = 1;
         }
 
-        public void CihazEkle(string tur, string ad)
+        public void CihazEkle(int kimlik, string tur, string ad)
         {
+            if (kimlik <= 0)
+            {
+                Console.WriteLine("Kimlik numarası pozitif bir sayı olmalıdır.");
+                return;
+            }
+
+            if (CihazBul(kimlik) != null)
+            {
+                Console.WriteLine("Bu kimliğe sahip bir cihaz zaten mevcut!");
+                return;
+            }
+
             if (tur != "1" && tur != "2" && tur != "3")
             {
                 Console.WriteLine("Geçersiz cihaz türü.");
@@ -36,16 +50,17 @@ namespace EvCihazYonetimi
             Cihaz yeniCihaz = null;
 
             if (tur == "1")
-                yeniCihaz = new Lamba(sonrakiKimlik, ad);
+                yeniCihaz = new Lamba(kimlik, ad);
             else if (tur == "2")
-                yeniCihaz = new Klima(sonrakiKimlik, ad);
+                yeniCihaz = new Klima(kimlik, ad);
             else if (tur == "3")
-                yeniCihaz = new GuvenlikSistemi(sonrakiKimlik, ad);
+                yeniCihaz = new GuvenlikSistemi(kimlik, ad);
 
             cihazlar.Add(yeniCihaz);
-            sonrakiKimlik++;
 
-            bildirimServisi.BildirimGonder($"{yeniCihaz.Ad} eklendi (Kimlik: {yeniCihaz.Kimlik}).");
+            string mesaj = $"{yeniCihaz.Ad} eklendi (Kimlik: {yeniCihaz.Kimlik}).";
+            bildirimServisi.BildirimGonder(mesaj);
+            dosyaKayitServisi.Kaydet($"Cihaz eklendi: [{yeniCihaz.Kimlik}] {yeniCihaz.Ad}");
         }
 
         public Cihaz CihazBul(int kimlik)
@@ -83,6 +98,7 @@ namespace EvCihazYonetimi
 
             c.Ac();
             bildirimServisi.BildirimGonder($"{c.Ad} açıldı.");
+            dosyaKayitServisi.Kaydet($"Cihaz açıldı: [{c.Kimlik}] {c.Ad}");
         }
 
         public void CihazKapat(int kimlik)
@@ -96,6 +112,7 @@ namespace EvCihazYonetimi
 
             c.Kapat();
             bildirimServisi.BildirimGonder($"{c.Ad} kapatıldı.");
+            dosyaKayitServisi.Kaydet($"Cihaz kapatıldı: [{c.Kimlik}] {c.Ad}");
         }
 
         public void CihazAyarla(int kimlik, int deger)
@@ -133,9 +150,36 @@ namespace EvCihazYonetimi
             }
 
             if (c is Lamba)
+            {
                 bildirimServisi.BildirimGonder($"{c.Ad} parlaklığı %{deger} olarak ayarlandı.");
+                dosyaKayitServisi.Kaydet($"Cihaz ayarlandı: [{c.Kimlik}] {c.Ad} -> Parlaklık %{deger}");
+            }
             else if (c is Klima)
+            {
                 bildirimServisi.BildirimGonder($"{c.Ad} {deger} dereceye ayarlandı.");
+                dosyaKayitServisi.Kaydet($"Cihaz ayarlandı: [{c.Kimlik}] {c.Ad} -> Sıcaklık {deger} °C");
+            }
+        }
+
+        public void SenaryoCalistir(ISenaryo senaryo)
+        {
+            if (senaryo == null)
+                return;
+
+            if (cihazlar.Count == 0)
+            {
+                Console.WriteLine("Senaryo çalıştırmak için önce sisteme cihaz eklemelisiniz.");
+                return;
+            }
+
+            senaryo.Calistir(cihazlar);
+            bildirimServisi.BildirimGonder($"{senaryo.Ad} senaryosu çalıştırıldı.");
+            dosyaKayitServisi.Kaydet($"Senaryo çalıştırıldı: {senaryo.Ad}");
+        }
+
+        public void IslemGecmisiniGoster()
+        {
+            dosyaKayitServisi.GecmisiGoster();
         }
     }
 }
